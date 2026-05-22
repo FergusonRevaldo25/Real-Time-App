@@ -1,0 +1,73 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+    <title>Chat Test</title>
+    <style>
+        body { font-family: Arial; padding: 20px; background: #f0f2f5; }
+        #chat { border: 1px solid #ccc; height: 400px; overflow: auto; padding: 10px; background: white; border-radius: 10px; }
+        .user { color: blue; margin: 10px 0; padding: 10px; background: #e3f2fd; border-radius: 10px; }
+        .bot { color: green; margin: 10px 0; padding: 10px; background: #f1f8e9; border-radius: 10px; }
+        .system { color: gray; margin: 10px 0; font-style: italic; }
+        input { width: 80%; padding: 10px; margin-right: 10px; }
+        button { padding: 10px 20px; }
+        .container { max-width: 800px; margin: 0 auto; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🤖 AI Bot Test</h1>
+        <div id="chat"></div>
+        <div style="margin-top: 10px;">
+            <input type="text" id="msg" placeholder="Type your message..." style="width: 80%; padding: 10px;">
+            <button onclick="sendMessage()" style="padding: 10px 20px;">Send</button>
+        </div>
+    </div>
+
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+    <script>
+        const socket = io('http://localhost:3001');
+        let userId = 1;
+        
+        function addMessage(sender, message, type) {
+            const chat = document.getElementById('chat');
+            const div = document.createElement('div');
+            div.className = type;
+            div.innerHTML = `<strong>${sender}:</strong> ${message}`;
+            chat.appendChild(div);
+            chat.scrollTop = chat.scrollHeight;
+        }
+        
+        socket.on('connect', () => {
+            addMessage('System', '✅ Connected to AI Bot!', 'system');
+            socket.emit('user-login', userId);
+            socket.emit('join-room', 999);
+        });
+        
+        socket.on('receive-message', (data) => {
+            const type = data.sender_name === 'AI Assistant 🤖' ? 'bot' : 'user';
+            addMessage(data.sender_name, data.message, type);
+        });
+        
+        function sendMessage() {
+            const input = document.getElementById('msg');
+            const message = input.value.trim();
+            if (!message) return;
+            
+            addMessage('You', message, 'user');
+            
+            socket.emit('send-message', {
+                conversationId: 999,
+                message: message,
+                senderName: 'You'
+            });
+            
+            input.value = '';
+        }
+        
+        // Auto test after 2 seconds
+        setTimeout(() => {
+            addMessage('System', '🤖 Type a message and press Send to test the AI!', 'system');
+        }, 1000);
+    </script>
+</body>
+</html>
